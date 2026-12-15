@@ -1,0 +1,34 @@
+name: Milford Track watcher
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Load what was already alerted
+        uses: actions/cache/restore@v4
+        with:
+          path: state.json
+          key: milford-state-${{ github.run_id }}
+          restore-keys: milford-state-
+
+      - name: Check DOC availability
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          PEOPLE: "2"
+          TO_DATE: "2027-04-30"
+        run: python3 milford_watch.py
+
+      - name: Save what was alerted
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: state.json
+          key: milford-state-${{ github.run_id }}
